@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>解剖学 第四回 クイズ</title>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&family=BIZ+UDPMincho:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#0f172a;
+  --paper:#fafaf7;
+  --red:#c0392b;
+  --red-pale:#fdf0ee;
+  --green:#16632e;
+  --green-pale:#edfaf2;
+  --gold:#b5860d;
+  --gold-pale:#fef9e7;
+  --slate:#64748b;
+  --rule:#d4d0c8;
+  --card:#ffffff;
+}
+html{font-size:16px;scroll-behavior:smooth}
+body{
+  font-family:'Zen Kaku Gothic New',sans-serif;
+  background:var(--paper);
+  color:var(--ink);
+  min-height:100vh;
+}
+
+/* ── HEADER ── */
+.header{
+  position:sticky;top:0;z-index:100;
+  background:var(--ink);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 28px;height:52px;
+  border-bottom:3px solid var(--gold);
+}
+.header-title{
+  font-family:'BIZ UDPMincho',serif;
+  font-size:16px;font-weight:700;
+  color:#fff;letter-spacing:0.1em;
+}
+.header-title span{color:var(--gold)}
+.header-score{
+  font-size:13px;color:rgba(255,255,255,0.7);
+  display:flex;gap:16px;align-items:center;
+}
+.score-chip{
+  padding:3px 10px;border-radius:4px;
+  font-weight:700;font-size:13px;
+}
+.score-chip.c{background:var(--green);color:#fff}
+.score-chip.w{background:var(--red);color:#fff}
+
+/* ── LAYOUT ── */
+.layout{display:flex;height:calc(100vh - 52px)}
+.sidebar{
+  width:200px;flex-shrink:0;
+  background:var(--ink);
+  overflow-y:auto;
+  border-right:1px solid rgba(255,255,255,0.08);
+}
+.sidebar-head{
+  padding:14px 16px 8px;
+  font-size:10px;letter-spacing:0.18em;
+  color:var(--gold);font-weight:700;
+  border-bottom:1px solid rgba(255,255,255,0.06);
+}
+.sidebar-modes{display:flex;flex-direction:column;gap:1px;padding:8px 0}
+.s-mode{
+  padding:9px 16px;
+  font-size:12px;color:rgba(255,255,255,0.6);
+  cursor:pointer;border-left:3px solid transparent;
+  transition:all 0.15s;
+}
+.s-mode:hover{color:#fff;background:rgba(255,255,255,0.05)}
+.s-mode.active{
+  border-left-color:var(--gold);
+  background:rgba(181,134,13,0.1);
+  color:var(--gold);font-weight:700;
+}
+.sidebar-divider{height:1px;background:rgba(255,255,255,0.06);margin:8px 0}
+.sidebar-qlist{display:flex;flex-direction:column;gap:1px;padding:0 8px 12px}
+.sidebar-qlist-head{
+  font-size:10px;letter-spacing:0.12em;color:var(--gold);
+  padding:10px 8px 6px;font-weight:700;
+}
+.q-dot{
+  padding:6px 8px;border-radius:4px;
+  font-size:11px;color:rgba(255,255,255,0.45);
+  cursor:pointer;transition:all 0.12s;
+  display:flex;align-items:center;gap:6px;
+}
+.q-dot:hover{color:#fff;background:rgba(255,255,255,0.07)}
+.q-dot.current{color:#fff;background:rgba(181,134,13,0.15);font-weight:700}
+.q-dot.answered-correct{color:var(--green)}
+.q-dot.answered-wrong{color:#e57373}
+.q-dot-marker{width:6px;height:6px;border-radius:50%;background:currentColor;flex-shrink:0}
+
+/* ── MAIN ── */
+.main{flex:1;overflow-y:auto;padding:32px 40px}
+
+/* ── QUIZ view ── */
+.quiz-top{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:16px;flex-wrap:wrap;gap:10px;
+}
+.q-counter{font-size:13px;color:var(--slate)}
+.q-counter strong{color:var(--ink)}
+.shuffle-btn{
+  border:1px solid var(--rule);background:#fff;
+  padding:5px 14px;font-size:12px;border-radius:4px;
+  cursor:pointer;font-family:inherit;color:var(--slate);
+  transition:all 0.15s;
+}
+.shuffle-btn:hover{border-color:var(--gold);color:var(--gold)}
+
+.progress-track{
+  height:4px;background:var(--rule);border-radius:99px;
+  margin-bottom:24px;overflow:hidden;
+}
+.progress-fill{
+  height:100%;background:linear-gradient(90deg,var(--gold),#e6ac1e);
+  border-radius:99px;transition:width 0.5s cubic-bezier(.4,0,.2,1);
+}
+
+.qcard{
+  background:var(--card);
+  border:1px solid var(--rule);
+  border-radius:10px;
+  padding:28px 32px 24px;
+  margin-bottom:20px;
+  box-shadow:0 1px 6px rgba(0,0,0,0.05);
+}
+.qcard-id{font-size:11px;color:var(--slate);margin-bottom:10px;letter-spacing:0.06em}
+.qcard-q{
+  font-family:'BIZ UDPMincho',serif;
+  font-size:19px;font-weight:700;
+  line-height:1.65;color:var(--ink);
+  margin-bottom:6px;
+}
+.multi-tag{
+  display:inline-block;
+  background:var(--gold-pale);border:1px solid var(--gold);
+  color:var(--gold);font-size:11px;font-weight:700;
+  padding:3px 10px;border-radius:4px;margin-top:10px;margin-bottom:4px;
+  letter-spacing:0.05em;
+}
+.choices{display:flex;flex-direction:column;gap:8px;margin-top:18px}
+.choice{
+  display:flex;align-items:flex-start;gap:12px;
+  border:2px solid var(--rule);border-radius:8px;
+  padding:12px 16px;cursor:pointer;
+  font-size:15px;line-height:1.5;
+  transition:border-color 0.12s,background 0.12s,transform 0.1s;
+  background:#fff;color:var(--ink);
+  text-align:left;font-family:inherit;width:100%;
+}
+.choice:hover:not(:disabled){
+  border-color:var(--gold);background:var(--gold-pale);
+  transform:translateX(4px);
+}
+.choice.sel{border-color:var(--ink);background:#f1f5f9}
+.choice.reveal-correct{
+  border-color:var(--green)!important;
+  background:var(--green-pale)!important;
+  color:var(--green);font-weight:700;
+}
+.choice.reveal-wrong{
+  border-color:var(--red)!important;
+  background:var(--red-pale)!important;
+  color:var(--red);
+}
+.choice.reveal-missed{
+  border-color:var(--gold)!important;
+  background:var(--gold-pale)!important;
+  color:var(--gold);
+}
+.choice:disabled{cursor:default}
+.choice-num{
+  min-width:26px;height:26px;
+  border-radius:50%;background:var(--rule);
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:700;flex-shrink:0;
+  transition:background 0.12s,color 0.12s;color:var(--slate);
+}
+.choice.sel .choice-num{background:var(--ink);color:#fff}
+.choice.reveal-correct .choice-num{background:var(--green);color:#fff}
+.choice.reveal-wrong .choice-num{background:var(--red);color:#fff}
+.choice.reveal-missed .choice-num{background:var(--gold);color:#fff}
+
+.action-row{
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:18px;
+}
+.btn-submit{
+  background:var(--ink);color:#fff;
+  border:none;padding:11px 28px;
+  font-size:14px;font-weight:700;border-radius:7px;
+  cursor:pointer;font-family:inherit;
+  transition:all 0.15s;
+}
+.btn-submit:hover{background:#1e293b;transform:translateY(-1px)}
+.btn-submit:disabled{opacity:0.35;cursor:not-allowed;transform:none}
+.btn-next{
+  background:var(--gold);color:var(--ink);
+  border:none;padding:11px 28px;
+  font-size:14px;font-weight:700;border-radius:7px;
+  cursor:pointer;font-family:inherit;
+  transition:all 0.15s;
+}
+.btn-next:hover{background:#c99910;transform:translateY(-1px)}
+.result-badge{
+  display:flex;align-items:center;gap:6px;
+  font-weight:700;font-size:15px;
+  padding:9px 18px;border-radius:7px;
+}
+.rb-correct{background:var(--green-pale);color:var(--green)}
+.rb-wrong{background:var(--red-pale);color:var(--red)}
+.rb-partial{background:var(--gold-pale);color:var(--gold)}
+.explain{
+  margin-top:12px;font-size:13px;color:var(--slate);
+  padding:10px 14px;background:#f8fafc;
+  border-radius:6px;border-left:3px solid var(--rule);
+  line-height:1.7;
+}
+
+/* ── REVIEW view ── */
+.review-stats{
+  display:flex;gap:12px;flex-wrap:wrap;margin-bottom:24px;
+}
+.r-stat{
+  background:#fff;border:1px solid var(--rule);
+  border-radius:8px;padding:12px 20px;
+  font-size:13px;font-weight:700;
+  box-shadow:0 1px 4px rgba(0,0,0,0.05);
+}
+.r-stat span{font-size:22px;display:block;margin-bottom:2px}
+.r-stat.rc span{color:var(--green)}
+.r-stat.rw span{color:var(--red)}
+.r-stat.rg span{color:var(--gold)}
+
+.review-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;
+}
+.rcard{
+  background:#fff;border:1px solid var(--rule);border-radius:10px;
+  padding:18px 20px;
+  border-left:4px solid var(--red);
+  box-shadow:0 1px 6px rgba(0,0,0,0.05);
+}
+.rcard-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:10px}
+.rcard-id{font-size:11px;color:var(--slate)}
+.rcard-miss{
+  font-size:11px;font-weight:700;color:var(--red);
+  background:var(--red-pale);padding:2px 8px;border-radius:99px;flex-shrink:0;
+}
+.rcard-q{
+  font-family:'BIZ UDPMincho',serif;
+  font-size:14px;font-weight:700;line-height:1.6;
+  margin-bottom:12px;
+}
+.rcard-choices{display:flex;flex-direction:column;gap:5px}
+.rc-ch{
+  font-size:12px;padding:5px 10px;border-radius:5px;
+  border:1px solid transparent;line-height:1.4;
+}
+.rc-correct{background:var(--green-pale);color:var(--green);border-color:var(--green);font-weight:700}
+.rc-normal{background:#f8fafc;color:var(--slate)}
+
+/* ── EMPTY states ── */
+.empty{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  height:60%;gap:12px;color:var(--slate);text-align:center;
+}
+.empty-icon{font-size:52px}
+.empty h3{font-size:18px;font-weight:700;color:var(--ink)}
+.empty p{font-size:14px;line-height:1.7}
+.empty-btn{
+  background:var(--ink);color:#fff;
+  border:none;padding:10px 24px;border-radius:6px;
+  font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;
+  transition:all 0.15s;margin-top:8px;
+}
+.empty-btn:hover{background:#1e293b}
+
+/* ── PAGE: RESULT ── */
+.result-page{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  height:100%;gap:20px;padding:40px;text-align:center;
+}
+.result-circle{
+  width:140px;height:140px;border-radius:50%;
+  border:6px solid var(--gold);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-family:'BIZ UDPMincho',serif;
+}
+.result-circle .big{font-size:36px;font-weight:700;color:var(--ink)}
+.result-circle .sm{font-size:13px;color:var(--slate)}
+.result-title{font-family:'BIZ UDPMincho',serif;font-size:24px;font-weight:700}
+.result-sub{font-size:14px;color:var(--slate);line-height:1.8}
+.result-actions{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+
+/* hide helpers */
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-title">解剖学 <span>第四回</span> クイズ</div>
+  <div class="header-score">
+    <span class="score-chip c" id="hCorrect">正解 0</span>
+    <span class="score-chip w" id="hWrong">誤答 0</span>
+    <span id="hTotal" style="font-size:12px">/ 118問</span>
+  </div>
+</header>
+
+<div class="layout">
+  <!-- Sidebar -->
+  <nav class="sidebar">
+    <div class="sidebar-head">MENU</div>
+    <div class="sidebar-modes">
+      <div class="s-mode active" id="modeQuiz" onclick="switchMode('quiz')">📝 クイズ</div>
+      <div class="s-mode" id="modeReview" onclick="switchMode('review')">🔴 復習リスト</div>
+    </div>
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-qlist-head">問題一覧</div>
+    <div class="sidebar-qlist" id="qDotList"></div>
+  </nav>
+
+  <!-- Main area -->
+  <main class="main" id="mainArea">
+    <!-- Quiz page -->
+    <div id="pageQuiz">
+      <div class="quiz-top">
+        <div class="q-counter">問題 <strong id="qNum">1</strong> / <strong id="qTotal">118</strong></div>
+        <button class="shuffle-btn" onclick="shuffleQuestions()">🔀 シャッフル</button>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+      <div class="qcard" id="qCard">
+        <div class="qcard-id" id="qId"></div>
+        <div class="qcard-q" id="qText"></div>
+        <div id="multiTag" class="multi-tag hidden">複数選択（すべて選べ）</div>
+        <div class="choices" id="choicesArea"></div>
+        <div class="action-row" id="actionRow">
+          <button class="btn-submit" id="btnSubmit" onclick="submitAnswer()" disabled>答え合わせ</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Review page -->
+    <div id="pageReview" class="hidden">
+      <h2 style="font-family:'BIZ UDPMincho',serif;font-size:22px;margin-bottom:20px;">🔴 復習リスト</h2>
+      <div class="review-stats" id="reviewStats"></div>
+      <div class="review-grid" id="reviewGrid"></div>
+    </div>
+  </main>
+</div>
+
+<script>
+const QUESTIONS = [{"id": "4_10_1", "question": "補助呼吸筋として呼気にかかわるのを2つ選べ。", "choices": ["1. 三角筋", "2. 腹直筋", "3. 大胸筋", "4. 前斜角筋", "5. 腰方形筋", "6. 肋骨挙筋"], "correct": [2, 5]}, {"id": "4_10_2", "question": "補助呼吸筋として吸気にかかわるのを2つ選べ。", "choices": ["1. 内腹斜筋", "2. 下後鋸筋", "3. 僧帽筋", "4. 中斜角筋", "5. 上後鋸筋"], "correct": [4, 5]}, {"id": "4_10_3", "question": "補助呼吸筋として吸気にかかわるのを2つ選べ。", "choices": ["1. 小胸筋", "2. 腹直筋", "3. 肋骨挙筋", "4. 腰方形筋", "5. 腸肋筋"], "correct": [1, 3]}, {"id": "4_10_4", "question": "外肋間筋の特徴はどれか。", "choices": ["1. 最内肋間筋と筋線維の方向が同じ", "2. 肋軟骨部とその他で働きが異なる", "3. 強制呼気の際に収縮する", "4. 外表面を走る神経に支配される", "5. 側胸部では後上方から前下方に向かう筋束である"], "correct": [5]}, {"id": "4_10_5", "question": "肋間神経について正しいのはどれか。", "choices": ["1. 肋骨上縁に沿う。", "2. 側副枝は肋間のまんなかを走る。", "3. 本幹は下からVANと並ぶ。", "4. 肋骨角で側副枝を出す。", "5. 外肋間筋と内肋間筋の間を走る。"], "correct": [4]}, {"id": "4_10_6", "question": "肋間神経について正しいのはどれか。", "choices": ["1. 側副枝は上からVANと並ぶ。", "2. 側副枝は肋骨の下縁に沿う。", "3. 肋骨頸で側副枝を出す。", "4. 内肋間筋と最内肋間筋の間を走る。", "5. 肋間のまんなかを走る。"], "correct": [4]}, {"id": "4_10_7", "question": "右主気管支は左主気管支に比べて", "choices": ["1. 垂直に近い", "2. 水平に近い", "3. 同じである"], "correct": [1]}, {"id": "4_10_8", "question": "胸膜腔について正しい記述はどれか。", "choices": ["1. 上端が第一肋骨の上縁と一致する", "2. 肺と同じ大きさ", "3. 心臓と肺が入る", "4. 腹腔と通じている", "5. 閉じた空間である"], "correct": [5]}, {"id": "4_10_9", "question": "左右の胸膜反転部が前方で最も近接するのはどこか。", "choices": ["1. いずれも同じである", "2. 第3肋軟骨付着部", "3. 第5肋軟骨付着部", "4. 第7肋軟骨付着部", "5. 第1肋軟骨付着部"], "correct": [2]}, {"id": "4_10_10", "question": "肺間膜は肺門のどちら側にあるか。", "choices": ["1. 腹側", "2. 背側", "3. 上", "4. 下"], "correct": [4]}, {"id": "4_10_11", "question": "左肺の内面に圧痕を残すのはどれか。", "choices": ["1. 胸椎", "2. 食道", "3. 奇静脈", "4. 大動脈", "5. 上大静脈"], "correct": [4]}, {"id": "4_10_12", "question": "右肺の内面に圧痕を残すものを全て選べ。", "choices": ["1. 内胸動脈", "2. 上大静脈", "3. 大動脈", "4. 胸管", "5. 胸椎", "6. 食道"], "correct": [2, 6]}, {"id": "4_10_13", "question": "心臓の上縁は次のどの構造の胸骨への付着部と同じ高さにあるか。", "choices": ["1. 第2肋軟骨", "2. 第3肋軟骨", "3. 第4肋軟骨", "4. 鎖骨", "5. 第1肋軟骨"], "correct": [1]}, {"id": "4_10_14", "question": "心臓の下縁はどこにあるか。", "choices": ["1. 第5肋間隙", "2. 第6肋間隙", "3. 第7肋間隙", "4. 第4肋間隙", "5. 第8肋間隙"], "correct": [1]}, {"id": "4_10_15", "question": "縦隔の上下を分けるのはどの高さか。", "choices": ["1. T5/6", "2. T7/8", "3. T4/5", "4. T6/7", "5. T3/4"], "correct": [3]}, {"id": "4_10_16", "question": "大動脈弓の枝をすべて選べ。", "choices": ["1. 腕頭動脈", "2. 左総頚動脈", "3. 右鎖骨下動脈", "4. 左鎖骨下動脈", "5. 右総頚動脈"], "correct": [1, 2, 4]}, {"id": "4_10_17", "question": "動脈管はどの鰓弓の動脈からできたか。", "choices": ["1. 第4鰓弓", "2. 第2鰓弓", "3. 第3鰓弓", "4. 第6鰓弓", "5. 第1鰓弓"], "correct": [4]}, {"id": "4_10_18", "question": "左反回神経はどこで反回するか。", "choices": ["1. 鎖骨下動脈", "2. 動脈管（索）", "3. 肺動脈", "4. 総頚動脈", "5. 肺動脈"], "correct": [2]}, {"id": "4_10_19", "question": "右反回神経はどこで反回するか。", "choices": ["1. 動脈管（索）", "2. 総頸動脈", "3. 肺動脈", "4. 鎖骨下動脈", "5. 肺静脈"], "correct": [4]}, {"id": "4_10_20", "question": "気管の左を前方から後方に通る構造はどれか。", "choices": ["1. 食道", "2. 奇静脈", "3. 大動脈弓", "4. 肺動脈", "5. 肺静脈"], "correct": [3]}, {"id": "4_10_21", "question": "肺動脈上縁はどれくらいの高さか。", "choices": ["1. T6/7", "2. T10/11", "3. T8/9", "4. T4/5", "5. T2/3"], "correct": [4]}, {"id": "4_10_22", "question": "気管分岐の高さはどこに近いか。", "choices": ["1. 胸骨角", "2. 剣状突起", "3. 乳頭", "4. 頸切痕"], "correct": [1]}, {"id": "4_10_23", "question": "反回神経に巻き付くように走行するのはどれか。", "choices": ["1. 上甲状腺動脈", "2. 下甲状腺静脈", "3. 下甲状腺動脈", "4. 上甲状腺静脈"], "correct": [3]}, {"id": "4_10_24", "question": "下甲状腺動脈について正しいのはどれか。", "choices": ["1. 鎖骨下動脈の腹側を横切る", "2. 鎖骨下動脈の背側を横切る", "3. 総頸動脈の背側を横切る", "4. 総頸動脈の腹側を横切る"], "correct": [3]}, {"id": "4_10_25", "question": "蛇行するのが特徴なのはどれか。", "choices": ["1. 上甲状腺静脈", "2. 下甲状腺静脈", "3. 上甲状腺動脈", "4. 下甲状腺動脈"], "correct": [4]}, {"id": "4_10_26", "question": "上喉頭神経はどの神経の枝か。", "choices": ["1. 横隔神経", "2. 頸横神経", "3. 迷走神経", "4. 鎖骨上神経"], "correct": [3]}, {"id": "4_10_27", "question": "内肋間筋の特徴を答えよ", "choices": ["1. 吸気では働かない", "2. 肋間神経本幹とは接しない", "3. 前後で働きが異なる", "4. 平滑筋である", "5. 外肋間筋と筋線維の方向が同じ"], "correct": [3]}, {"id": "4_10_28", "question": "下甲状腺動脈について正しい記述はどれか", "choices": ["1. 喉頭には分布しない", "2. 総頸動脈の前方を通る", "3. 鎖骨下動脈から分岐した甲状頸動脈から分岐する", "4. 外頸動脈から分岐する", "5. 直線的に走行する"], "correct": [3]}, {"id": "4_10_29", "question": "肋間神経本幹はどこを通るか。", "choices": ["1. 外肋間筋と内肋間筋の間", "2. 外腹斜筋と外肋間筋の間", "3. 内肋間筋と最内肋間筋の間"], "correct": [3]}, {"id": "4_10_30", "question": "反回神経はどれか。", "choices": ["1. 迷走神経", "2. 横隔神経", "3. 頸横神経", "4. 副神経"], "correct": [1]}, {"id": "4_11_1", "question": "副交感神経の中枢がある場所をすべて選べ。", "choices": ["1. 頚髄", "2. 腰髄", "3. 胸髄", "4. 脳", "5. 仙髄"], "correct": [4, 5]}, {"id": "4_11_2", "question": "交感神経節がない領域はどこか。", "choices": ["1. 頸部", "2. 腰部", "3. 頭部", "4. 胸部", "5. 仙骨部"], "correct": [3]}, {"id": "4_11_3", "question": "頭部に交感神経が入るルートはどれに沿うか。", "choices": ["1. 迷走神経", "2. 反回神経", "3. 椎骨動脈", "4. 外頸動脈", "5. 内頸動脈"], "correct": [5]}, {"id": "4_11_4", "question": "星状神経節はどこに接するか。", "choices": ["1. 肺尖部", "2. 胸腺", "3. 肺底", "4. 肝門", "5. 胃底", "6. 心尖部", "7. 肺門"], "correct": [1]}, {"id": "4_11_5", "question": "星状神経節に障害があると何が起きるか。", "choices": ["1. 上眼瞼が下垂する", "2. 目を閉じることができない"], "correct": [1]}, {"id": "4_11_6", "question": "星状神経節に障害があると何が起きるか。", "choices": ["1. 顔面の発汗低下", "2. 顔面の発汗亢進"], "correct": [1]}, {"id": "4_11_7", "question": "頸胸神経節の障害は縮瞳や眼瞼下垂などを起こす。障害されているのは何か。", "choices": ["1. 交感神経", "2. 副交感神経", "3. 体性感覚神経", "4. 体性運動神経"], "correct": [1]}, {"id": "4_11_8", "question": "交感神経の節前神経と節後神経が入れ替わる神経節はどれか。", "choices": ["1. 顎下神経節", "2. 耳神経節", "3. 上頚神経節", "4. 脊髄後根神経節"], "correct": [3]}, {"id": "4_11_9", "question": "交感神経の節後線維から分泌されるのはどちらか。", "choices": ["1. アセチルコリン", "2. アドレナリン"], "correct": [1]}, {"id": "4_11_10", "question": "頭部に神経節がないのはどちらか。", "choices": ["1. 交感神経", "2. 副交感神経"], "correct": [1]}, {"id": "4_11_11", "question": "消化管の壁内に神経節があるのはどちらか。", "choices": ["1. 交感神経", "2. 副交感神経"], "correct": [2]}, {"id": "4_11_12", "question": "肺門の後ろを通るのはどちらか。", "choices": ["1. 横隔神経", "2. 迷走神経"], "correct": [2]}, {"id": "4_11_13", "question": "心臓に分布する神経はどれか。", "choices": ["1. 肋間神経", "2. 反回神経", "3. 迷走神経", "4. 横隔神経"], "correct": [3]}, {"id": "4_11_14", "question": "右側からの神経は主としてどちらに沿うか。", "choices": ["1. 右冠状動脈", "2. 左冠状動脈"], "correct": [2]}, {"id": "4_11_15", "question": "心膜に分布するのはどれか。", "choices": ["1. 迷走神経", "2. 肋間神経", "3. 胸心臓神経", "4. 横隔神経", "5. 反回神経"], "correct": [4]}, {"id": "4_11_16", "question": "心臓に出入りする動脈系と静脈系を分けるのはどれか。", "choices": ["1. 心膜斜洞", "2. Valsalva洞", "3. 心膜横洞"], "correct": [3]}, {"id": "4_11_17", "question": "左右の肺動脈が肺動脈幹から分岐する高さはどれくらいか。", "choices": ["1. 第1肋間", "2. 第2肋間", "3. 第5肋間", "4. 第3肋間", "5. 第4肋間"], "correct": [2]}, {"id": "4_11_18", "question": "肺の栄養血管はどれか。", "choices": ["1. 鎖骨下動脈", "2. 肺動脈", "3. 肋間動脈", "4. 内胸動脈", "5. 気管支動脈"], "correct": [5]}, {"id": "4_11_19", "question": "食道の長さはどれくらいか。", "choices": ["1. 25cm", "2. 40cm", "3. 30cm", "4. 35cm", "5. 45cm"], "correct": [1]}, {"id": "4_11_20", "question": "切歯から胃までの長さはどれくらいか。", "choices": ["1. 40cm", "2. 35cm", "3. 25cm", "4. 30cm", "5. 45cm"], "correct": [1]}, {"id": "4_11_21", "question": "食道入口部はどれくらいの高さか。", "choices": ["1. C4", "2. C2", "3. T1", "4. T3", "5. C6"], "correct": [5]}, {"id": "4_11_22", "question": "食道の横隔膜貫通部はどれくらいの高さか。", "choices": ["1. T10", "2. T12", "3. L2", "4. T8", "5. T6"], "correct": [1]}, {"id": "4_11_23", "question": "最も背側で横隔膜を貫くのはどれか。", "choices": ["1. 食道", "2. 下大静脈", "3. 大動脈"], "correct": [3]}, {"id": "4_11_24", "question": "大動脈が横隔膜を貫く高さはどれか。", "choices": ["1. T12", "2. T10", "3. T8", "4. L2", "5. T6"], "correct": [1]}, {"id": "4_11_25", "question": "大部分が漿膜につつまれないのはどれか。", "choices": ["1. 食道", "2. 回腸", "3. S状結腸", "4. 空腸", "5. 胃"], "correct": [1]}, {"id": "4_11_26", "question": "奇静脈はどうして奇静脈というのか。", "choices": ["1. かなり複雑な走行をしていたから", "2. 1本だけあったから", "3. 命名者が不思議な人だったから", "4. 走行がよくわかっていないから", "5. 手術時に切ってしまうことがあり恐れられていたから"], "correct": [2]}, {"id": "4_11_27", "question": "奇静脈が流入するのはどこか。", "choices": ["1. 鎖骨下静脈", "2. 肺静脈", "3. 上大静脈", "4. 肝門脈", "5. 下大静脈"], "correct": [3]}, {"id": "4_11_28", "question": "胸管はどの2つが合流するところに流入するか。", "choices": ["1. 左内頸静脈", "2. 左湾頭静脈", "3. 右湾頭静脈", "4. 左鎖骨下静脈", "5. 右鎖骨下静脈", "6. 右内頸静脈"], "correct": [1, 4]}, {"id": "4_11_29", "question": "漿膜に包まれないのはどれか。", "choices": ["1. 食道", "2. 空腸", "3. 胃", "4. 結腸", "5. 回腸"], "correct": [1]}, {"id": "4_11_30", "question": "azygosの意味はどれか。", "choices": ["1. 1対", "2. 半", "3. 不対"], "correct": [3]}, {"id": "4_11_31", "question": "胸管が流入するのはどの2つの血管が交わるところか。", "choices": ["1. 左内頸静脈", "2. 左鎖骨下静脈", "3. 右鎖骨下静脈", "4. 左外頸静脈", "5. 右内頸静脈", "6. 右外頸静脈"], "correct": [1, 2]}, {"id": "4_11_32", "question": "hemiの意味はどれか。", "choices": ["1. 不対", "2. 1対", "3. 半"], "correct": [3]}, {"id": "4_11_33", "question": "左側に位置するのを一つまたはすべて選べ。", "choices": ["1. 半奇静脈", "2. 副半奇静脈", "3. 奇静脈"], "correct": [1, 2]}, {"id": "4_11_34", "question": "左迷走神経は食道のどちらに向かうか", "choices": ["1. 後", "2. 前"], "correct": [2]}, {"id": "4_11_35", "question": "下半身のリンパ液が通過しないのはどれか。", "choices": ["1. 乳び層", "2. 胸管", "3. 右静脈角", "4. 左静脈角"], "correct": [3]}, {"id": "4_11_36", "question": "胸管に流入するリンパはどこからのものか、すべて選べ。", "choices": ["1. 右下肢", "2. 頭部", "3. 左下肢", "4. 左上肢", "5. 右上肢"], "correct": [1, 3]}, {"id": "4_11_37", "question": "右心耳はどの一部か。", "choices": ["1. 左心室", "2. 右心房", "3. 左心房", "4. 右心室"], "correct": [2]}, {"id": "4_11_38", "question": "卵円窩があるのはどこか。", "choices": ["1. 左心房", "2. 左心室", "3. 右心室", "4. 右心房"], "correct": [4]}, {"id": "4_11_39", "question": "食道と接するのはどれか。", "choices": ["1. 右心房", "2. 左心房", "3. 右心室", "4. 左心室"], "correct": [2]}, {"id": "4_11_40", "question": "断面が三角形なのはどちらか。", "choices": ["1. 左心室", "2. 右心室"], "correct": [2]}, {"id": "4_11_41", "question": "心室中隔の膜性部はどの2つの部屋の間にあるか。", "choices": ["1. 左心房", "2. 右心室", "3. 左心室", "4. 右心房"], "correct": [3, 4]}, {"id": "4_11_42", "question": "第二肋間胸骨右縁で聴取されるのはどの弁の音か。", "choices": ["1. 僧帽弁", "2. 大動脈弁", "3. 三尖弁", "4. 肺動脈弁"], "correct": [2]}, {"id": "4_11_43", "question": "第二肋間胸骨左縁で聴取されるのはどの弁の音か。", "choices": ["1. 僧帽弁", "2. 大動脈弁", "3. 三尖弁", "4. 肺動脈弁"], "correct": [4]}, {"id": "4_11_44", "question": "第五肋間胸骨左縁で聴取されるのはどの弁の音か。", "choices": ["1. 僧帽弁", "2. 三尖弁", "3. 大動脈弁", "4. 肺動脈弁"], "correct": [2]}, {"id": "4_11_45", "question": "最も前にあるのはどれか。", "choices": ["1. 大動脈弁", "2. 僧帽弁", "3. 肺動脈弁", "4. 三尖弁"], "correct": [3]}, {"id": "4_11_46", "question": "乳頭筋が収縮するときを一つまたはすべて選べ。", "choices": ["1. 僧帽弁が閉じるとき", "2. 僧帽弁が開くとき"], "correct": [1]}, {"id": "4_11_47", "question": "肺動脈と大動脈を分ける中隔の細胞の由来はどれか。", "choices": ["1. 神経堤細胞", "2. 前腸", "3. 中間中胚葉", "4. 沿軸中胚葉", "5. 側板中胚葉"], "correct": [1]}, {"id": "4_11_48", "question": "冠状動脈に血液が流れるのはいつか。", "choices": ["1. 収縮期", "2. 拡張期"], "correct": [2]}, {"id": "4_11_49", "question": "最も早く発見されたのはどれか。", "choices": ["1. His束", "2. Purkinje線維", "3. 田原結節", "4. Keith-Flacknode"], "correct": [2]}, {"id": "4_11_50", "question": "右静脈洞は何になるか。", "choices": ["1. 右心耳", "2. 右心房", "3. 右心室"], "correct": [2]}, {"id": "4_11_51", "question": "His束はどちらを通過するか", "choices": ["1. 左線維三角", "2. 右線維三角"], "correct": [2]}, {"id": "4_11_52", "question": "左冠状動脈の前下行枝はどの2つの部屋の間にあるか。", "choices": ["1. 左心室", "2. 右心室", "3. 右心房", "4. 左心房"], "correct": [1, 2]}, {"id": "4_11_53", "question": "右冠状動脈が走るのはどの2つの部屋の間か。", "choices": ["1. 左心室", "2. 右心室", "3. 右心房", "4. 左心房"], "correct": [2, 3]}, {"id": "4_11_54", "question": "冠状動脈はどの動脈の枝か。", "choices": ["1. 下行大動脈", "2. 上行大動脈", "3. 肺動脈", "4. 大動脈弓"], "correct": [2]}, {"id": "4_11_55", "question": "刺激伝導系は主としてどちらによって支配されるか", "choices": ["1. 左冠状動脈回旋枝", "2. 右冠状動脈", "3. 左冠状動脈前室間枝"], "correct": [2]}, {"id": "4_11_56", "question": "洞房結節はどこにあるか。", "choices": ["1. 左心房", "2. 右心室", "3. 右心房", "4. 左心室"], "correct": [3]}, {"id": "4_11_57", "question": "Keith-Flacknodeはどちらか。", "choices": ["1. 房室結節", "2. 洞房結節"], "correct": [2]}, {"id": "4_11_58", "question": "右肺において前方からみた際にもっとも大きいのはどれか。", "choices": ["1. 中葉", "2. 上葉", "3. 下葉"], "correct": [2]}, {"id": "4_11_59", "question": "中腋窩線付近で、右肺の斜裂はどの2つの間にあるか", "choices": ["1. 中葉", "2. 上葉", "3. 下葉"], "correct": [1, 3]}, {"id": "4_11_60", "question": "左肺は何葉か、半角英数字のみで答えよ。", "choices": ["1-テキスト入力"], "correct": [2]}, {"id": "4_11_61", "question": "右肺は何区域か、半角英数字のみで答えよ。", "choices": ["1-テキスト入力"], "correct": [10]}, {"id": "4_11_62", "question": "右肺の上葉に含まれるのはどれか、一つまたはすべて選べ。", "choices": ["1. S3", "2. S1", "3. S7", "4. S9", "5. S5"], "correct": [1, 2]}, {"id": "4_11_63", "question": "右肺の上葉に含まれるのはどれか、一つまたはすべて選べ。", "choices": ["1. S4", "2. S6", "3. S5", "4. S2", "5. S3"], "correct": [4, 5]}, {"id": "4_11_64", "question": "壁に軟骨が含まれるのはどれか、一つまたはすべて選べ。", "choices": ["1. 区域気管支", "2. 終末細気管支", "3. 葉気管支", "4. 呼吸細気管支", "5. 細気管支"], "correct": [1, 3]}, {"id": "4_11_65", "question": "気管支平滑筋について正しいのはどちらか。", "choices": ["1. 縦走する", "2. ラセン状に巻き付く"], "correct": [2]}, {"id": "4_11_66", "question": "上葉気管支と肺動脈の関係で正しいのはどれか。", "choices": ["1. 右上葉気管支は右肺動脈の上を通る", "2. 右上葉気管支は肺動脈の下を通る"], "correct": [1]}, {"id": "4_11_67", "question": "肺動脈はどの高さで左右に分岐するか。", "choices": ["1. 第5肋間", "2. 第4肋間", "3. 第3肋間", "4. 第1肋間", "5. 第2肋間"], "correct": [5]}, {"id": "4_11_68", "question": "左肺において前方から見た際に最も大きいのはどれか。", "choices": ["1. 中葉", "2. 下葉", "3. 上葉"], "correct": [3]}, {"id": "4_11_69", "question": "左肺に接しないのはどれか。", "choices": ["1. 大動脈", "2. 上大静脈", "3. 食道", "4. 心臓"], "correct": [2]}, {"id": "4_11_70", "question": "心室について正しい記述はどれか", "choices": ["1. 心室中隔と右心室の壁の厚さはほぼ同じ", "2. 左心室のほうが右心室よりも容量が大きい", "3. 右心室壁は左心室壁よりも厚い", "4. 左心室の断面は丸い"], "correct": [4]}, {"id": "4_11_71", "question": "心臓の刺激伝導系を構成するものは何か", "choices": ["1. リンパ管", "2. 交感神経", "3. 副交感神経", "4. 特殊心筋"], "correct": [4]}, {"id": "4_11_72", "question": "副交感神経の特徴を全て選べ。", "choices": ["1. 節前ニューロンは頚髄から起こる。", "2. 脳から出た神経線維がそのまま標的器官に達する。", "3. 節前ニューロンは延髄から起こる。", "4. 節前ニューロンは胸髄から起こる。", "5. 節前ニューロンは仙髄から起こる。"], "correct": [3, 5]}, {"id": "4_11_73", "question": "交感神経の特徴はどれか。", "choices": ["1. 節前ニューロンは仙髄から起こる。", "2. 脳から出た神経線維がそのまま標的器官に達する。", "3. 途中でニューロンを代える。", "4. 節前ニューロンは延髄から起こる。", "5. 節前ニューロンは頚髄から起こる。"], "correct": [3]}, {"id": "4_11_74", "question": "交感神経幹神経節はどれか。", "choices": ["1. 星状神経節", "2. 脊髄後根神経節", "3. 耳神経節", "4. 顎下神経節"], "correct": [1]}, {"id": "4_11_75", "question": "間違いはどれか。", "choices": ["1. 交感神経幹は椎体に沿う。", "2. 副交感神経の節後ニューロンは標的器官内やその近傍に位置する。", "3. 交感神経の節前線維は後根を通る。", "4. 心臓神経叢は交感神経と副交感神経を含む。"], "correct": [3]}, {"id": "4_11_76", "question": "間違いはどれか。", "choices": ["1. 壁側性心膜は漿膜である。", "2. 迷走神経は肺門の後ろを通る。", "3. 心膜腔は壁側性心膜と臓側性心膜の間の腔である。", "4. 背側心間膜が破れて心膜斜洞になる。"], "correct": [4]}, {"id": "4_11_77", "question": "肺の栄養動脈はどれか。", "choices": ["1. 気管支動脈", "2. 肺動脈", "3. 気管支静脈", "4. 肺静脈", "5. 奇静脈"], "correct": [1]}, {"id": "4_11_78", "question": "間違いはどれか。", "choices": ["1. 奇静脈系は上大静脈に流れる。", "2. 食道は漿膜に包まれない。", "3. 上食道括約筋は平滑筋からなる。", "4. 左の迷走神経は食道の前を通る。", "5. 食道の生理的第3狭窄部は横隔膜貫通部である。"], "correct": [3]}, {"id": "4_11_79", "question": "心尖はどれか。", "choices": ["1. 右心室", "2. 右心房", "3. 左心房", "4. 左心室"], "correct": [4]}, {"id": "4_11_80", "question": "心耳の構造はどれか。", "choices": ["1. 心筋", "2. 骨格筋", "3. 平滑筋"], "correct": [1]}, {"id": "4_11_81", "question": "肺静脈は左心房にいくつ開口しているか。", "choices": ["1. 3", "2. 1", "3. 2", "4. 4"], "correct": [4]}, {"id": "4_11_82", "question": "刺激伝導系を担うのはどれか。", "choices": ["1. 神経", "2. 特殊心筋", "3. 動脈"], "correct": [2]}, {"id": "4_11_83", "question": "刺激伝導系でないのはどれか。", "choices": ["1. プルキンエ線維", "2. 房室結節", "3. 腱索", "4. 洞房結節"], "correct": [3]}, {"id": "4_11_84", "question": "上大静脈口の右側に位置するのはどれか。", "choices": ["1. 洞房結節", "2. ヒス束", "3. 房室結節", "4. プルキンエ線維"], "correct": [1]}, {"id": "4_11_85", "question": "肺について間違いはどれか。", "choices": ["1. 右肺は三葉である。", "2. 正面からあまり見えないのは下葉である。", "3. 左肺には大動脈弓圧痕がみられる。", "4. 上葉と中葉を分けるのは斜裂である。"], "correct": [4]}, {"id": "4_11_86", "question": "肺動脈について正しい記述はどれか。", "choices": ["1. 動脈血が流れる", "2. 機能性血管である", "3. 左心室から出る", "4. 栄養血管である"], "correct": [2]}, {"id": "4_11_87", "question": "小葉間を走るのはどれか。", "choices": ["1. 肺動脈", "2. 気管支動脈", "3. 細気管支", "4. 肺静脈"], "correct": [4]}, {"id": "4_11_88", "question": "右の中葉からの静脈はどちらに流れ込むか。", "choices": ["1. 右上肺静脈", "2. 右下肺静脈"], "correct": [1]}];
+
+// ── State ─────────────────────────────────────────────
+let order = [...QUESTIONS.keys()];  // indices into QUESTIONS
+let qIndex = 0;                     // position in order[]
+let selected = new Set();           // 1-based choice indices currently selected
+let answered = false;
+
+// Per question: null | 'correct' | 'partial' | 'wrong'
+const results = new Array(QUESTIONS.length).fill(null);
+// Miss count per question
+const missCounts = new Array(QUESTIONS.length).fill(0);
+// Wrong selections per question (array of choice indices chosen wrongly)
+const wrongChoices = new Array(QUESTIONS.length).fill(null);
+
+let correctCount = 0;
+let wrongCount = 0;
+
+// ── Init ─────────────────────────────────────────────
+function init() {
+  buildDotList();
+  renderQuestion();
+}
+
+function currentQOrigIndex() {
+  return order[qIndex];
+}
+
+// ── Sidebar dots ─────────────────────────────────────
+function buildDotList() {
+  const list = document.getElementById('qDotList');
+  list.innerHTML = '';
+  order.forEach((origIdx, pos) => {
+    const q = QUESTIONS[origIdx];
+    const dot = document.createElement('div');
+    dot.className = 'q-dot' + (pos === qIndex ? ' current' : '');
+    dot.id = `dot-${pos}`;
+    const res = results[origIdx];
+    if (res === 'correct') dot.classList.add('answered-correct');
+    if (res === 'wrong' || res === 'partial') dot.classList.add('answered-wrong');
+    dot.onclick = () => jumpTo(pos);
+    dot.innerHTML = `<span class="q-dot-marker"></span>${q.id}`;
+    list.appendChild(dot);
+  });
+}
+
+function updateDot(pos) {
+  const origIdx = order[pos];
+  const dot = document.getElementById(`dot-${pos}`);
+  if (!dot) return;
+  dot.className = 'q-dot' + (pos === qIndex ? ' current' : '');
+  const res = results[origIdx];
+  if (res === 'correct') dot.classList.add('answered-correct');
+  if (res === 'wrong' || res === 'partial') dot.classList.add('answered-wrong');
+}
+
+function jumpTo(pos) {
+  qIndex = pos;
+  answered = false;
+  selected = new Set();
+  buildDotList();
+  renderQuestion();
+}
+
+// ── Render question ──────────────────────────────────
+function renderQuestion() {
+  const origIdx = currentQOrigIndex();
+  const q = QUESTIONS[origIdx];
+  const isMulti = q.correct.length > 1;
+
+  document.getElementById('qNum').textContent = qIndex + 1;
+  document.getElementById('qTotal').textContent = order.length;
+  document.getElementById('qId').textContent = q.id;
+  document.getElementById('qText').textContent = q.question;
+  document.getElementById('multiTag').classList.toggle('hidden', !isMulti);
+
+  const pct = (qIndex / order.length) * 100;
+  document.getElementById('progressFill').style.width = pct + '%';
+
+  const area = document.getElementById('choicesArea');
+  area.innerHTML = '';
+  q.choices.forEach((ch, i) => {
+    const num = i + 1;
+    const btn = document.createElement('button');
+    btn.className = 'choice';
+    btn.disabled = answered;
+    btn.onclick = () => toggleChoice(num, btn, isMulti);
+    if (!isMulti) btn.setAttribute('data-num', num);
+    btn.innerHTML = `<span class="choice-num">${num}</span><span>${ch}</span>`;
+    area.appendChild(btn);
+  });
+
+  const actionRow = document.getElementById('actionRow');
+  actionRow.innerHTML = `<button class="btn-submit" id="btnSubmit" onclick="submitAnswer()" disabled>答え合わせ</button>`;
+
+  answered = false;
+  selected = new Set();
+  scrollTop();
+  updateDot(qIndex);
+}
+
+function scrollTop() {
+  document.querySelector('.main').scrollTo({top: 0, behavior: 'smooth'});
+}
+
+// ── Choice interaction ────────────────────────────────
+function toggleChoice(num, btn, isMulti) {
+  if (answered) return;
+  if (!isMulti) {
+    // Single answer: deselect all others
+    document.querySelectorAll('.choice').forEach(b => {
+      b.classList.remove('sel');
+      b.querySelector('.choice-num').style.background = '';
+      b.querySelector('.choice-num').style.color = '';
+    });
+    selected.clear();
+  }
+  if (selected.has(num)) {
+    selected.delete(num);
+    btn.classList.remove('sel');
+  } else {
+    selected.add(num);
+    btn.classList.add('sel');
+  }
+  document.getElementById('btnSubmit').disabled = selected.size === 0;
+}
+
+// ── Submit ────────────────────────────────────────────
+function submitAnswer() {
+  if (selected.size === 0 || answered) return;
+  answered = true;
+  const origIdx = currentQOrigIndex();
+  const q = QUESTIONS[origIdx];
+  const correct = new Set(q.correct);
+  const userSet = selected;
+
+  const isExact = userSet.size === correct.size && [...userSet].every(v => correct.has(v));
+  const hasAnyCorrect = [...userSet].some(v => correct.has(v));
+  const isMulti = q.correct.length > 1;
+  const outcome = isExact ? 'correct' : (isMulti && hasAnyCorrect ? 'partial' : 'wrong');
+
+  // Record
+  if (results[origIdx] === null || results[origIdx] === 'correct') {
+    // Only update counts if first attempt or was previously correct (re-attempted)
+  }
+  if (results[origIdx] !== 'correct') {
+    if (outcome !== 'correct') {
+      missCounts[origIdx]++;
+    }
+  }
+  if (results[origIdx] === null) {
+    results[origIdx] = outcome;
+    if (outcome === 'correct') correctCount++;
+    else wrongCount++;
+    updateHeader();
+  } else if (results[origIdx] !== 'correct' && outcome === 'correct') {
+    // Corrected on retry
+    results[origIdx] = 'correct';
+    wrongCount--;
+    correctCount++;
+    updateHeader();
+  } else {
+    results[origIdx] = outcome;
+  }
+
+  wrongChoices[origIdx] = [...userSet].filter(v => !correct.has(v));
+
+  // Reveal choices
+  document.querySelectorAll('.choice').forEach((btn, i) => {
+    const num = i + 1;
+    btn.disabled = true;
+    if (correct.has(num) && userSet.has(num)) btn.classList.add('reveal-correct');
+    else if (!correct.has(num) && userSet.has(num)) btn.classList.add('reveal-wrong');
+    else if (correct.has(num) && !userSet.has(num)) btn.classList.add('reveal-missed');
+    btn.classList.remove('sel');
+  });
+
+  // Build action row
+  const actionRow = document.getElementById('actionRow');
+  let badge = '';
+  if (outcome === 'correct') badge = `<div class="result-badge rb-correct">✅ 正解！</div>`;
+  else if (outcome === 'partial') badge = `<div class="result-badge rb-partial">△ 一部正解（選び直してみよう）</div>`;
+  else badge = `<div class="result-badge rb-wrong">❌ 不正解</div>`;
+
+  const correctList = q.correct.map(n => q.choices[n-1]).join('、');
+  let explain = `<div class="explain">✔ 正解：${correctList}</div>`;
+
+  const nextPos = qIndex + 1 < order.length ? qIndex + 1 : null;
+  const nextBtn = nextPos !== null
+    ? `<button class="btn-next" onclick="nextQuestion()">次の問題 →</button>`
+    : `<button class="btn-next" onclick="showFinish()">結果を見る 🎉</button>`;
+
+  actionRow.innerHTML = badge + explain + `<div style="display:flex;gap:10px;margin-top:4px">${nextBtn}</div>`;
+  updateDot(qIndex);
+  buildDotList();
+}
+
+// ── Navigation ────────────────────────────────────────
+function nextQuestion() {
+  if (qIndex + 1 < order.length) {
+    qIndex++;
+    answered = false;
+    selected = new Set();
+    renderQuestion();
+  }
+}
+
+function shuffleQuestions() {
+  order = [...QUESTIONS.keys()].sort(() => Math.random() - 0.5);
+  qIndex = 0;
+  answered = false;
+  selected = new Set();
+  buildDotList();
+  renderQuestion();
+}
+
+// ── Header score ──────────────────────────────────────
+function updateHeader() {
+  document.getElementById('hCorrect').textContent = '正解 ' + correctCount;
+  document.getElementById('hWrong').textContent = '誤答 ' + wrongCount;
+}
+
+// ── Mode switch ───────────────────────────────────────
+function switchMode(mode) {
+  document.getElementById('modeQuiz').classList.toggle('active', mode==='quiz');
+  document.getElementById('modeReview').classList.toggle('active', mode==='review');
+  document.getElementById('pageQuiz').classList.toggle('hidden', mode!=='quiz');
+  document.getElementById('pageReview').classList.toggle('hidden', mode!=='review');
+  if (mode === 'review') renderReview();
+}
+
+// ── Review ────────────────────────────────────────────
+function renderReview() {
+  const wrongItems = QUESTIONS
+    .map((q, i) => ({q, i, res: results[i], miss: missCounts[i], wc: wrongChoices[i]}))
+    .filter(x => x.res === 'wrong' || x.res === 'partial');
+
+  const statsEl = document.getElementById('reviewStats');
+  const answered_count = results.filter(r => r !== null).length;
+  statsEl.innerHTML = `
+    <div class="r-stat rc"><span>${correctCount}</span>正解</div>
+    <div class="r-stat rw"><span>${wrongCount}</span>誤答</div>
+    <div class="r-stat rg"><span>${answered_count}</span>回答済</div>
+    <div class="r-stat"><span>${QUESTIONS.length - answered_count}</span>未回答</div>
+  `;
+
+  const grid = document.getElementById('reviewGrid');
+  if (wrongItems.length === 0) {
+    grid.innerHTML = `
+      <div class="empty" style="grid-column:1/-1">
+        <div class="empty-icon">🎉</div>
+        <h3>復習リストは空です</h3>
+        <p>全問正解、またはまだ回答していません。<br>クイズを進めると誤答がここに表示されます。</p>
+        <button class="empty-btn" onclick="switchMode('quiz')">クイズに戻る</button>
+      </div>`;
+    return;
+  }
+
+  grid.innerHTML = wrongItems.map(({q, i, miss, wc}) => {
+    const choicesHtml = q.choices.map((ch, ci) => {
+      const num = ci + 1;
+      const isCorrect = q.correct.includes(num);
+      const cls = isCorrect ? 'rc-correct' : 'rc-normal';
+      return `<div class="rc-ch ${cls}">${isCorrect ? '✔ ' : ''}${ch}</div>`;
+    }).join('');
+    return `
+      <div class="rcard">
+        <div class="rcard-top">
+          <div class="rcard-id">${q.id}</div>
+          <div class="rcard-miss">ミス ${miss}回</div>
+        </div>
+        <div class="rcard-q">${q.question}</div>
+        <div class="rcard-choices">${choicesHtml}</div>
+      </div>`;
+  }).join('');
+}
+
+// ── Finish screen ─────────────────────────────────────
+function showFinish() {
+  const total = order.length;
+  const pct = Math.round((correctCount / total) * 100);
+  const mainArea = document.getElementById('mainArea');
+  mainArea.innerHTML = `
+    <div class="result-page">
+      <div class="result-circle">
+        <div class="big">${pct}%</div>
+        <div class="sm">${correctCount}/${total}問</div>
+      </div>
+      <h2 class="result-title">${pct >= 80 ? '素晴らしい！' : pct >= 60 ? 'もう少し！' : '復習しよう'}</h2>
+      <p class="result-sub">
+        正解 ${correctCount}問 ／ 誤答 ${wrongCount}問<br>
+        ${wrongCount > 0 ? '復習リストで間違えた問題を確認しましょう。' : '全問正解！完璧です！'}
+      </p>
+      <div class="result-actions">
+        <button class="btn-submit" onclick="restartAll()">もう一度最初から</button>
+        <button class="btn-next" onclick="restartWrong()">誤答のみ再挑戦</button>
+        ${wrongCount > 0 ? `<button class="shuffle-btn" onclick="goReview()" style="padding:10px 18px">復習リストを見る</button>` : ''}
+      </div>
+    </div>`;
+}
+
+function restartAll() {
+  order = [...QUESTIONS.keys()];
+  qIndex = 0; answered = false; selected = new Set();
+  correctCount = 0; wrongCount = 0;
+  results.fill(null); missCounts.fill(0); wrongChoices.fill(null);
+  updateHeader();
+  // Rebuild main
+  const main = document.getElementById('mainArea');
+  main.innerHTML = `
+    <div id="pageQuiz">
+      <div class="quiz-top">
+        <div class="q-counter">問題 <strong id="qNum">1</strong> / <strong id="qTotal">118</strong></div>
+        <button class="shuffle-btn" onclick="shuffleQuestions()">🔀 シャッフル</button>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="qcard" id="qCard">
+        <div class="qcard-id" id="qId"></div>
+        <div class="qcard-q" id="qText"></div>
+        <div id="multiTag" class="multi-tag hidden">複数選択（すべて選べ）</div>
+        <div class="choices" id="choicesArea"></div>
+        <div class="action-row" id="actionRow">
+          <button class="btn-submit" id="btnSubmit" onclick="submitAnswer()" disabled>答え合わせ</button>
+        </div>
+      </div>
+    </div>
+    <div id="pageReview" class="hidden">
+      <h2 style="font-family:'BIZ UDPMincho',serif;font-size:22px;margin-bottom:20px;">🔴 復習リスト</h2>
+      <div class="review-stats" id="reviewStats"></div>
+      <div class="review-grid" id="reviewGrid"></div>
+    </div>`;
+  buildDotList();
+  renderQuestion();
+}
+
+function restartWrong() {
+  const wrongIdxs = results.map((r,i) => r !== 'correct' ? i : null).filter(i => i !== null);
+  if (wrongIdxs.length === 0) { restartAll(); return; }
+  order = wrongIdxs;
+  qIndex = 0; answered = false; selected = new Set();
+  correctCount = 0; wrongCount = 0;
+  results.fill(null); missCounts.fill(0); wrongChoices.fill(null);
+  updateHeader();
+  restartAll(); // rebuild DOM
+  // Override order after DOM rebuilt
+  setTimeout(() => {
+    order = wrongIdxs;
+    buildDotList();
+    renderQuestion();
+  }, 0);
+}
+
+function goReview() {
+  // rebuild main DOM first
+  restartAll();
+  setTimeout(() => switchMode('review'), 50);
+}
+
+// ── Start ─────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
